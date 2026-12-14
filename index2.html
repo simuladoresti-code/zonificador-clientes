@@ -8,8 +8,86 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
     <link rel="stylesheet" href="styles.css">
+    <style>
+        /* ===== Login ===== */
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 10000; /* por encima del mapa de Leaflet */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: linear-gradient(135deg, #0f172a, #1e3a8a);
+            font-family: 'Inter', sans-serif;
+        }
+        .login-overlay[hidden] { display: none; }
+        .login-card {
+            width: 100%;
+            max-width: 360px;
+            box-sizing: border-box;
+            padding: 32px;
+            background: #fff;
+            color: #0f172a;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
+        }
+        .login-card h2 { margin: 0 0 4px; text-align: center; }
+        .login-card > p { margin: 0 0 24px; text-align: center; color: #64748b; font-size: 14px; }
+        .login-card label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+        .login-card input {
+            width: 100%;
+            box-sizing: border-box;
+            margin-bottom: 16px;
+            padding: 11px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+        }
+        .login-card input:focus { outline: 2px solid #3388ff; border-color: transparent; }
+        .login-card button {
+            width: 100%;
+            padding: 12px;
+            border: 0;
+            border-radius: 8px;
+            background: #2563eb;
+            color: #fff;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .login-card button:hover { background: #1d4ed8; }
+        .login-error { min-height: 18px; margin: 12px 0 0; text-align: center; color: #dc2626; font-size: 13px; }
+        .btn-logout {
+            margin-top: 8px;
+            padding: 8px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #fff;
+            color: #0f172a;
+            font: inherit;
+            cursor: pointer;
+        }
+    </style>
 </head>
 <body>
+    <!-- Login -->
+    <div id="loginOverlay" class="login-overlay">
+        <form id="loginForm" class="login-card">
+            <h2><i class="fas fa-map"></i> Zonificador PRO</h2>
+            <p>Inicia sesión para continuar</p>
+
+            <label for="loginUser">Usuario</label>
+            <input type="text" id="loginUser" autocomplete="username" required autofocus>
+
+            <label for="loginPass">Contraseña</label>
+            <input type="password" id="loginPass" autocomplete="current-password" required>
+
+            <button type="submit">Ingresar</button>
+            <p id="loginError" class="login-error" role="alert"></p>
+        </form>
+    </div>
+
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
         <div class="logo-container">
@@ -74,6 +152,9 @@
                     <i class="fas fa-sync-alt"></i>
                     <span>Última actualización: Nunca</span>
                 </div>
+                <button type="button" id="btnLogout" class="btn-logout">
+                    <i class="fas fa-right-from-bracket"></i> Cerrar sesión
+                </button>
             </div>
         </header>
 
@@ -314,6 +395,51 @@
             <p>&copy; 2024 Zonificador PRO v2.0 | Automatización inteligente de clientes y polígonos geográficos</p>
         </footer>
     </main>
+
+    <!-- Login script -->
+    <script>
+        (function () {
+            const USUARIO = 'Admin';
+            const CLAVE = 'Admin';
+            const KEY = 'zonificadorSesion';
+
+            const overlay = document.getElementById('loginOverlay');
+            const form = document.getElementById('loginForm');
+            const user = document.getElementById('loginUser');
+            const pass = document.getElementById('loginPass');
+            const error = document.getElementById('loginError');
+            const app = document.querySelectorAll('.sidebar, .main-content');
+
+            function mostrarApp(visible) {
+                overlay.hidden = visible;
+                app.forEach(el => el.inert = !visible); // bloquea teclado y clics detrás del login
+            }
+
+            let activa = false;
+            try { activa = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
+            mostrarApp(activa);
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                if (user.value.trim() === USUARIO && pass.value === CLAVE) {
+                    try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+                    error.textContent = '';
+                    form.reset();
+                    mostrarApp(true);
+                } else {
+                    error.textContent = 'Usuario o contraseña incorrectos';
+                    pass.value = '';
+                    pass.focus();
+                }
+            });
+
+            document.getElementById('btnLogout').addEventListener('click', function () {
+                try { sessionStorage.removeItem(KEY); } catch (e) {}
+                mostrarApp(false);
+                user.focus();
+            });
+        })();
+    </script>
 
     <!-- Scripts -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
